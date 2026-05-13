@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MaziwaTrack – Chuka Dairy Cooperative System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --green: #1B5E20;
+    --green-light: #2E7D32;
+    --green-pale: #E8F5E9;
+    --white: #F8F9FA;
+    --blue: #4FC3F7;
+    --gold: #FBC02D;
+    --gold-dark: #F57F17;
+    --sidebar-w: 256px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: #F0F4F1;
+    color: #1a2e1b;
+    margin: 0;
+  }
+  .dark body, body.dark-mode {
+    background: #0d1f0e;
+    color: #e8f5e9;
+  }
+
+  /* ── Sidebar ── */
+  #sidebar {
+    width: var(--sidebar-w);
+    background: linear-gradient(160deg, #1B5E20 0%, #0a3d0c 100%);
+    min-height: 100vh;
+    position: fixed;
+    top: 0; left: 0; z-index: 40;
+    display: flex; flex-direction: column;
+    transition: transform .3s ease;
+    box-shadow: 4px 0 20px rgba(0,0,0,.25);
+  }
+  #sidebar.collapsed { transform: translateX(-100%); }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 20px; border-radius: 10px; margin: 2px 10px;
+    color: rgba(255,255,255,.75); cursor: pointer;
+    font-size: 13.5px; font-weight: 500;
+    transition: all .2s;
+  }
+  .nav-item:hover, .nav-item.active {
+    background: rgba(255,255,255,.15);
+    color: #fff;
+  }
+  .nav-item.active { background: rgba(255,255,255,.2); color: #fff; }
+  .nav-section { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+    color: rgba(255,255,255,.4); padding: 16px 20px 4px; }
+
+  /* ── Top bar ── */
+  #topbar {
+    position: fixed; top: 0; left: var(--sidebar-w); right: 0; height: 60px;
+    background: rgba(248,249,250,.95); backdrop-filter: blur(12px);
+    border-bottom: 1px solid #dce8dc;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; z-index: 30;
+    transition: left .3s;
+  }
+  body.sidebar-collapsed #topbar { left: 0; }
+  body.sidebar-collapsed #main { margin-left: 0; }
+
+  /* ── Main content ── */
+  #main {
+    margin-left: var(--sidebar-w);
+    padding: 80px 24px 40px;
+    min-height: 100vh;
+    transition: margin-left .3s;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.07);
+    transition: box-shadow .2s;
+  }
+  .card:hover { box-shadow: 0 6px 24px rgba(0,0,0,.11); }
+  .kpi-card {
+    background: #fff; border-radius: 16px; padding: 20px 22px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.07);
+    border-left: 4px solid var(--green);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,.12); }
+
+  /* ── Tables ── */
+  table { border-collapse: collapse; width: 100%; }
+  th { background: #f1f8f1; color: #1B5E20; font-size: 11.5px; text-transform: uppercase;
+    letter-spacing: .8px; font-weight: 700; padding: 11px 14px; text-align: left; }
+  td { padding: 11px 14px; font-size: 13.5px; border-bottom: 1px solid #eef2ee; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f7fbf7; }
+
+  /* ── Badges ── */
+  .badge { display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .badge-green { background: #E8F5E9; color: #2E7D32; }
+  .badge-red { background: #FFEBEE; color: #C62828; }
+  .badge-blue { background: #E3F2FD; color: #1565C0; }
+  .badge-gold { background: #FFF8E1; color: #E65100; }
+  .badge-gray { background: #ECEFF1; color: #546E7A; }
+
+  /* ── Buttons ── */
+  .btn-primary {
+    background: linear-gradient(135deg, #2E7D32, #1B5E20);
+    color: #fff; border: none; border-radius: 10px;
+    padding: 9px 20px; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; transition: all .2s;
+    font-family: inherit;
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #388E3C, #2E7D32);
+    box-shadow: 0 4px 14px rgba(27,94,32,.35); transform: translateY(-1px); }
+  .btn-secondary {
+    background: #f1f8f1; color: #1B5E20; border: 1.5px solid #c8e6c9;
+    border-radius: 10px; padding: 9px 20px; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; transition: all .2s; font-family: inherit;
+  }
+  .btn-secondary:hover { background: #E8F5E9; }
+
+  /* ── Form inputs ── */
+  .form-input {
+    width: 100%; border: 1.5px solid #dce8dc; border-radius: 10px;
+    padding: 10px 14px; font-size: 13.5px; font-family: inherit;
+    background: #fafffe; transition: border-color .2s, box-shadow .2s;
+    outline: none;
+  }
+  .form-input:focus { border-color: #2E7D32; box-shadow: 0 0 0 3px rgba(46,125,50,.12); }
+  label { font-size: 12.5px; font-weight: 600; color: #374a38; display: block; margin-bottom: 5px; }
+
+  /* ── Toast ── */
+  #toast-container { position: fixed; top: 72px; right: 20px; z-index: 1000;
+    display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: #fff; border-radius: 12px; padding: 13px 18px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.14); border-left: 4px solid #2E7D32;
+    font-size: 13.5px; font-weight: 500; min-width: 280px;
+    animation: slideIn .3s ease; display: flex; align-items: center; gap: 10px;
+  }
+  @keyframes slideIn { from { transform: translateX(120%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; } }
+  @keyframes slideOut { to { transform: translateX(120%); opacity: 0; } }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    z-index: 100; display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-box {
+    background: #fff; border-radius: 20px; max-width: 640px; width: 95%;
+    max-height: 85vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    animation: fadeUp .3s ease;
+  }
+  @keyframes fadeUp { from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; } }
+
+  /* ── Page sections ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Chart containers ── */
+  .chart-wrap { position: relative; height: 240px; }
+
+  /* ── Dark mode overrides ── */
+  body.dark-mode .card, body.dark-mode .kpi-card, body.dark-mode .modal-box {
+    background: #152316; color: #e8f5e9; border-color: #2a3e2b;
+  }
+  body.dark-mode #topbar { background: rgba(13,31,14,.95); border-color: #1e3320; color: #e8f5e9; }
+  body.dark-mode th { background: #1a2e1b; }
+  body.dark-mode td { border-color: #1e3320; }
+  body.dark-mode tr:hover td { background: #1a2e1b; }
+  body.dark-mode .form-input { background: #1a2e1b; border-color: #2a3e2b; color: #e8f5e9; }
+  body.dark-mode { background: #0d1f0e; }
+
+  /* Pulse animation */
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+  .pulse { animation: pulse 2s infinite; }
+
+  /* Number counter animation */
+  .count-up { transition: all .6s ease; }
+
+  /* Progress bar */
+  .progress-bar { height: 6px; background: #e8f5e9; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 1s ease;
+    background: linear-gradient(90deg, #2E7D32, #4FC3F7); }
+
+  /* Logo mark */
+  .logo-mark {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #FBC02D, #F57F17);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+
+  /* Farmer portal gradient */
+  .portal-header {
+    background: linear-gradient(135deg, #1B5E20 0%, #0a4c0d 50%, #2E7D32 100%);
+    border-radius: 20px; padding: 32px; color: #fff; position: relative; overflow: hidden;
+  }
+  .portal-header::before {
+    content: '🐄'; position: absolute; right: 30px; top: 20px;
+    font-size: 80px; opacity: .15;
+  }
+
+  /* Notification dot */
+  .notif-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444;
+    position: absolute; top: -2px; right: -2px; }
+
+  /* Route line for riders */
+  .route-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff;
+    flex-shrink: 0; }
+
+  @media (max-width: 768px) {
+    #sidebar { transform: translateX(-100%); }
+    #sidebar.mobile-open { transform: translateX(0); }
+    #main { margin-left: 0; padding: 70px 14px 30px; }
+    #topbar { left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════ SIDEBAR ════════════════ -->
+<aside id="sidebar">
+  <!-- Brand -->
+  <div class="p-5 border-b border-white/10">
+    <div class="flex items-center gap-3">
+      <div class="logo-mark">🥛</div>
+      <div>
+        <div style="font-family:'Fraunces',serif;font-size:16px;font-weight:700;color:#fff;line-height:1">MaziwaTrack</div>
+        <div style="font-size:10.5px;color:rgba(255,255,255,.55)">Chuka Dairy Cooperative</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <nav class="flex-1 py-3 overflow-y-auto">
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <i class="fa fa-chart-pie w-4"></i> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('farmers')">
+      <i class="fa fa-users w-4"></i> Farmers
+    </div>
+    <div class="nav-item" onclick="showPage('collection')">
+      <i class="fa fa-droplet w-4"></i> Milk Collection
+    </div>
+    <div class="nav-item" onclick="showPage('riders')">
+      <i class="fa fa-motorcycle w-4"></i> Riders
+    </div>
+
+    <div class="nav-section">Finance</div>
+    <div class="nav-item" onclick="showPage('payments')">
+      <i class="fa fa-money-bill-wave w-4"></i> Payments
+    </div>
+    <div class="nav-item" onclick="showPage('reports')">
+      <i class="fa fa-chart-bar w-4"></i> Reports
+    </div>
+
+    <div class="nav-section">Portal</div>
+    <div class="nav-item" onclick="showPage('portal')">
+      <i class="fa fa-user-circle w-4"></i> Farmer Portal
+    </div>
+    <div class="nav-item" onclick="showPage('notifications')">
+      <i class="fa fa-bell w-4"></i> Notifications
+      <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-2">4</span>
+    </div>
+
+    <div class="nav-section">System</div>
+    <div class="nav-item" onclick="showPage('settings')">
+      <i class="fa fa-gear w-4"></i> Settings
+    </div>
+  </nav>
+
+  <!-- System info -->
+  <div class="p-4 border-t border-white/10">
+    <div style="font-size:11px;color:rgba(255,255,255,.5)">v2.4.1 · Chuka, Tharaka-Nithi</div>
+    <div style="font-size:11px;color:rgba(255,255,255,.4)" id="sidebarTime"></div>
+  </div>
+</aside>
+
+<!-- ════════════════ TOPBAR ════════════════ -->
+<header id="topbar">
+  <div class="flex items-center gap-3">
+    <button onclick="toggleSidebar()" class="p-2 rounded-lg hover:bg-gray-100 text-gray-600">
+      <i class="fa fa-bars"></i>
+    </button>
+    <div>
+      <span id="pageTitle" style="font-weight:700;font-size:16px;color:#1B5E20;font-family:'Fraunces',serif">Dashboard</span>
+      <span style="font-size:12px;color:#666;margin-left:8px" id="pageDate"></span>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <!-- Search -->
+    <div class="relative hidden md:block">
+      <input type="text" placeholder="Search farmers, riders…" 
+        class="form-input py-2 pl-9 pr-4 text-sm" style="width:220px"
+        oninput="globalSearch(this.value)">
+      <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+    </div>
+    <!-- Dark mode -->
+    <button onclick="toggleDark()" class="p-2 rounded-lg hover:bg-gray-100 text-gray-600 relative">
+      <i class="fa fa-moon" id="darkIcon"></i>
+    </button>
+    <!-- Notifications -->
+    <button class="p-2 rounded-lg hover:bg-gray-100 text-gray-600 relative" onclick="showPage('notifications')">
+      <i class="fa fa-bell"></i>
+      <div class="notif-dot"></div>
+    </button>
+    <!-- Profile -->
+    <div class="flex items-center gap-2 bg-green-50 rounded-xl px-3 py-1.5 cursor-pointer border border-green-200">
+      <div class="w-7 h-7 rounded-full bg-green-700 flex items-center justify-center text-white text-xs font-bold">AM</div>
+      <span style="font-size:13px;font-weight:600;color:#1B5E20">Admin</span>
+      <i class="fa fa-chevron-down text-xs text-green-700"></i>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════════ TOAST CONTAINER ════════════════ -->
+<div id="toast-container"></div>
+
+<!-- ════════════════ MAIN CONTENT ════════════════ -->
+<main id="main">
+
+<!-- ═══ PAGE: DASHBOARD ═══ -->
+<section class="page active" id="page-dashboard">
+  <!-- Welcome banner -->
+  <div class="portal-header mb-6">
+    <div>
+      <div style="font-family:'Fraunces',serif;font-size:24px;font-weight:700">Good morning, Administrator 👋</div>
+      <div style="font-size:14px;opacity:.8;margin-top:4px">Here's your cooperative overview for today. Everything looks on track.</div>
+    </div>
+    <div class="flex gap-3 mt-5 flex-wrap">
+      <button class="btn-primary" style="background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.4)" onclick="showPage('collection')">
+        <i class="fa fa-plus mr-2"></i>Record Collection
+      </button>
+      <button class="btn-primary" style="background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.3)" onclick="exportReport()">
+        <i class="fa fa-download mr-2"></i>Export Report
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+    <div class="kpi-card" style="border-left-color:#2E7D32">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase;letter-spacing:.8px">Today's Milk</div>
+      <div style="font-size:26px;font-weight:800;color:#1B5E20;margin:4px 0" id="kpi-today">0 L</div>
+      <div style="font-size:11.5px;color:#4CAF50"><i class="fa fa-arrow-up mr-1"></i>+12% vs yesterday</div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#4FC3F7">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase;letter-spacing:.8px">Monthly Total</div>
+      <div style="font-size:26px;font-weight:800;color:#0288D1;margin:4px 0" id="kpi-monthly">0 L</div>
+      <div style="font-size:11.5px;color:#0288D1"><i class="fa fa-chart-line mr-1"></i>On target</div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#FBC02D">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase;letter-spacing:.8px">Active Farmers</div>
+      <div style="font-size:26px;font-weight:800;color:#F57F17;margin:4px 0" id="kpi-farmers">0</div>
+      <div style="font-size:11.5px;color:#F57F17"><i class="fa fa-user-plus mr-1"></i>3 new this month</div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#EF5350">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase;letter-spacing:.8px">Payments Due</div>
+      <div style="font-size:26px;font-weight:800;color:#C62828;margin:4px 0" id="kpi-payments">KES 0</div>
+      <div style="font-size:11.5px;color:#EF5350"><i class="fa fa-clock mr-1"></i>Due this week</div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#7E57C2">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase;letter-spacing:.8px">Top Rider</div>
+      <div style="font-size:16px;font-weight:800;color:#512DA8;margin:4px 0" id="kpi-rider">—</div>
+      <div style="font-size:11.5px;color:#7E57C2"><i class="fa fa-trophy mr-1"></i>Best performer</div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#26A69A">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase;letter-spacing:.8px">Price/Litre</div>
+      <div style="font-size:26px;font-weight:800;color:#00695C;margin:4px 0">KES 55</div>
+      <div style="font-size:11.5px;color:#26A69A"><i class="fa fa-check mr-1"></i>Stable rate</div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+    <div class="card p-5 lg:col-span-2">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div style="font-weight:700;font-size:15px">Daily Collection Trend</div>
+          <div style="font-size:12px;color:#888">Last 30 days · Litres collected</div>
+        </div>
+        <select class="form-input text-xs py-1.5" style="width:auto">
+          <option>This Month</option><option>Last Month</option><option>3 Months</option>
+        </select>
+      </div>
+      <div class="chart-wrap"><canvas id="chartDaily"></canvas></div>
+    </div>
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div style="font-weight:700;font-size:15px">Village Breakdown</div>
+          <div style="font-size:12px;color:#888">Supply by area</div>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartVillage"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Bottom charts + leaderboard -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+    <div class="card p-5">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px">Monthly Revenue</div>
+      <div style="font-size:12px;color:#888;margin-bottom:16px">KES earnings trend</div>
+      <div class="chart-wrap"><canvas id="chartRevenue"></canvas></div>
+    </div>
+    <div class="card p-5">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px">Rider Performance</div>
+      <div style="font-size:12px;color:#888;margin-bottom:16px">Litres collected per rider</div>
+      <div class="chart-wrap"><canvas id="chartRider"></canvas></div>
+    </div>
+    <div class="card p-5">
+      <div style="font-weight:700;font-size:15px;margin-bottom:12px">🏆 Top Farmers</div>
+      <div id="topFarmersList" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Recent Collections Table -->
+  <div class="card p-5">
+    <div class="flex items-center justify-between mb-4">
+      <div style="font-weight:700;font-size:15px">Recent Collections</div>
+      <button class="btn-secondary text-sm py-1.5" onclick="showPage('collection')">View All</button>
+    </div>
+    <div class="overflow-x-auto rounded-xl">
+      <table>
+        <thead><tr>
+          <th>Farmer</th><th>Village</th><th>Rider</th><th>Litres</th><th>Date</th><th>Earnings</th><th>Status</th>
+        </tr></thead>
+        <tbody id="recentCollectionsTable"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PAGE: FARMERS ═══ -->
+<section class="page" id="page-farmers">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <div>
+      <h2 style="font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#1B5E20">Farmer Management</h2>
+      <div style="font-size:13px;color:#666">Manage registered cooperative members</div>
+    </div>
+    <div class="flex gap-2 flex-wrap">
+      <input type="text" placeholder="Search farmers…" class="form-input text-sm py-2" style="width:200px" id="farmerSearch" oninput="renderFarmers()">
+      <select class="form-input text-sm py-2" style="width:140px" id="villageFilter" onchange="renderFarmers()">
+        <option value="">All Villages</option>
+      </select>
+      <button class="btn-primary" onclick="openFarmerModal()"><i class="fa fa-plus mr-2"></i>Add Farmer</button>
+    </div>
+  </div>
+
+  <!-- Farmer cards grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="farmersGrid"></div>
+</section>
+
+<!-- ═══ PAGE: MILK COLLECTION ═══ -->
+<section class="page" id="page-collection">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <div>
+      <h2 style="font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#1B5E20">Milk Collection</h2>
+      <div style="font-size:13px;color:#666">Record daily milk intake from farmers</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+    <!-- Collection Form -->
+    <div class="lg:col-span-2">
+      <div class="card p-5">
+        <div style="font-weight:700;font-size:15px;color:#1B5E20;margin-bottom:16px">
+          <i class="fa fa-plus-circle mr-2"></i>Record Collection
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label>Farmer ID / Name *</label>
+            <select class="form-input" id="col-farmer">
+              <option value="">Select Farmer…</option>
+            </select>
+          </div>
+          <div>
+            <label>Assigned Rider *</label>
+            <select class="form-input" id="col-rider">
+              <option value="">Select Rider…</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label>Litres Collected *</label>
+              <input type="number" class="form-input" id="col-litres" placeholder="0.0" step="0.1" min="0.1" oninput="calcEarning()">
+            </div>
+            <div>
+              <label>Fat Content (%)</label>
+              <input type="number" class="form-input" id="col-fat" placeholder="4.2" step="0.1">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label>Date *</label>
+              <input type="date" class="form-input" id="col-date">
+            </div>
+            <div>
+              <label>Time</label>
+              <input type="time" class="form-input" id="col-time">
+            </div>
+          </div>
+          <div>
+            <label>Collection Centre</label>
+            <select class="form-input" id="col-centre">
+              <option>Chuka Main Centre</option>
+              <option>Kathangari Centre</option>
+              <option>Kagaari Centre</option>
+              <option>Marima Centre</option>
+              <option>Ntugi Centre</option>
+            </select>
+          </div>
+
+          <!-- Live earning preview -->
+          <div class="bg-green-50 rounded-xl p-3 border border-green-200">
+            <div style="font-size:12px;color:#666">Estimated Earnings</div>
+            <div style="font-size:22px;font-weight:800;color:#1B5E20" id="earningPreview">KES 0.00</div>
+            <div style="font-size:11.5px;color:#888">@ KES 55 / litre</div>
+          </div>
+
+          <button class="btn-primary w-full py-3 text-base" onclick="recordCollection()">
+            <i class="fa fa-check mr-2"></i>Submit Collection Record
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collections Table -->
+    <div class="lg:col-span-3">
+      <!-- Today summary -->
+      <div class="grid grid-cols-3 gap-3 mb-4">
+        <div class="card p-4 text-center">
+          <div style="font-size:11px;color:#888;font-weight:600;text-transform:uppercase">Today</div>
+          <div style="font-size:22px;font-weight:800;color:#1B5E20" id="col-today-total">0 L</div>
+        </div>
+        <div class="card p-4 text-center">
+          <div style="font-size:11px;color:#888;font-weight:600;text-transform:uppercase">This Month</div>
+          <div style="font-size:22px;font-weight:800;color:#0288D1" id="col-month-total">0 L</div>
+        </div>
+        <div class="card p-4 text-center">
+          <div style="font-size:11px;color:#888;font-weight:600;text-transform:uppercase">Records</div>
+          <div style="font-size:22px;font-weight:800;color:#F57F17" id="col-count">0</div>
+        </div>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div style="font-weight:700;font-size:15px">Collection History</div>
+          <input type="date" class="form-input text-sm py-1.5" style="width:auto" id="colFilterDate" onchange="renderCollections()">
+        </div>
+        <div class="overflow-x-auto rounded-xl">
+          <table>
+            <thead><tr>
+              <th>Farmer</th><th>Rider</th><th>Litres</th><th>Date</th><th>Centre</th><th>Earnings</th>
+            </tr></thead>
+            <tbody id="collectionTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PAGE: RIDERS ═══ -->
+<section class="page" id="page-riders">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <div>
+      <h2 style="font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#1B5E20">Rider Management</h2>
+      <div style="font-size:13px;color:#666">Track milk collection logistics and route performance</div>
+    </div>
+    <button class="btn-primary" onclick="openRiderModal()"><i class="fa fa-plus mr-2"></i>Add Rider</button>
+  </div>
+
+  <!-- Rider cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6" id="ridersGrid"></div>
+
+  <!-- Leaderboard -->
+  <div class="card p-5">
+    <div style="font-weight:700;font-size:15px;margin-bottom:16px">🏆 Rider Leaderboard – This Month</div>
+    <div class="overflow-x-auto rounded-xl">
+      <table>
+        <thead><tr>
+          <th>Rank</th><th>Rider</th><th>Route</th><th>Farmers</th><th>Total Litres</th><th>Trips</th><th>Performance</th>
+        </tr></thead>
+        <tbody id="riderLeaderboard"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PAGE: PAYMENTS ═══ -->
+<section class="page" id="page-payments">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <div>
+      <h2 style="font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#1B5E20">Payments & Earnings</h2>
+      <div style="font-size:13px;color:#666">Farmer payout management · KES 55/litre</div>
+    </div>
+    <button class="btn-primary" onclick="runPayroll()"><i class="fa fa-money-bill mr-2"></i>Run Payroll</button>
+  </div>
+
+  <!-- Payment summary cards -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="kpi-card" style="border-left-color:#2E7D32">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase">Total Due</div>
+      <div style="font-size:24px;font-weight:800;color:#1B5E20" id="pay-due">KES 0</div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#4FC3F7">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase">Already Paid</div>
+      <div style="font-size:24px;font-weight:800;color:#0288D1" id="pay-paid">KES 0</div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#FBC02D">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase">Pending</div>
+      <div style="font-size:24px;font-weight:800;color:#E65100" id="pay-pending">KES 0</div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#26A69A">
+      <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase">Farmers Paid</div>
+      <div style="font-size:24px;font-weight:800;color:#00695C" id="pay-count">0</div>
+    </div>
+  </div>
+
+  <!-- Payments table -->
+  <div class="card p-5">
+    <div style="font-weight:700;font-size:15px;margin-bottom:16px">Monthly Payment Summary</div>
+    <div class="overflow-x-auto rounded-xl">
+      <table>
+        <thead><tr>
+          <th>Farmer ID</th><th>Name</th><th>Village</th><th>Litres This Month</th><th>Earnings</th><th>M-Pesa No.</th><th>Status</th><th>Action</th>
+        </tr></thead>
+        <tbody id="paymentsTable"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PAGE: REPORTS ═══ -->
+<section class="page" id="page-reports">
+  <div class="mb-5">
+    <h2 style="font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#1B5E20">Reports & Analytics</h2>
+    <div style="font-size:13px;color:#666">Data-driven insights for cooperative performance</div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+    <div class="card p-5">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px">6-Month Collection Trend</div>
+      <div style="font-size:12px;color:#888;margin-bottom:16px">Total litres per month</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="chartMonthly"></canvas></div>
+    </div>
+    <div class="card p-5">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px">Revenue vs Payouts</div>
+      <div style="font-size:12px;color:#888;margin-bottom:16px">KES thousands</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="chartRevPay"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+    <div class="card p-5">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px">Farmer Growth</div>
+      <div style="font-size:12px;color:#888;margin-bottom:16px">Registered members over time</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="chartGrowth"></canvas></div>
+    </div>
+    <div class="card p-5">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px">Smart Forecast</div>
+      <div style="font-size:12px;color:#888;margin-bottom:16px">AI-predicted next 30 days supply</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="chartForecast"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Forecast alerts -->
+  <div class="card p-5">
+    <div style="font-weight:700;font-size:15px;margin-bottom:12px">🤖 Smart Insights</div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="bg-blue-50 rounded-xl p-4 border border-blue-200">
+        <div style="font-size:13px;font-weight:700;color:#1565C0;margin-bottom:4px"><i class="fa fa-robot mr-2"></i>Supply Forecast</div>
+        <div style="font-size:13px;color:#333">Next month supply estimated at <strong>18,400L</strong> based on seasonal trends. Expect a 7% increase in November.</div>
+      </div>
+      <div class="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
+        <div style="font-size:13px;font-weight:700;color:#E65100;margin-bottom:4px"><i class="fa fa-triangle-exclamation mr-2"></i>Fraud Alert</div>
+        <div style="font-size:13px;color:#333">Farmer CHK-0019 shows unusual supply spike (+340%). Requires field verification before payout.</div>
+      </div>
+      <div class="bg-green-50 rounded-xl p-4 border border-green-200">
+        <div style="font-size:13px;font-weight:700;color:#1B5E20;margin-bottom:4px"><i class="fa fa-star mr-2"></i>Top Performer</div>
+        <div style="font-size:13px;color:#333">Mary Wanjiku (CHK-0003) is projected to surpass 500L this month. Consider loyalty bonus eligibility.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PAGE: FARMER PORTAL ═══ -->
+<section class="page" id="page-portal">
+  <div class="max-w-2xl mx-auto">
+    <!-- Portal login -->
+    <div class="card p-6" id="portalLogin">
+      <div class="text-center mb-6">
+        <div class="logo-mark mx-auto mb-3" style="width:56px;height:56px;border-radius:16px;font-size:28px">🥛</div>
+        <div style="font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#1B5E20">Farmer Self-Service Portal</div>
+        <div style="font-size:13px;color:#666;margin-top:4px">Login with your Farmer ID to view your records</div>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label>Farmer ID Number</label>
+          <input type="text" class="form-input" id="portalID" placeholder="e.g. CHK-0001">
+        </div>
+        <div>
+          <label>PIN (use 1234 for demo)</label>
+          <input type="password" class="form-input" id="portalPIN" placeholder="••••">
+        </div>
+        <button class="btn-primary w-full py-3" onclick="portalLogin()">
+          <i class="fa fa-sign-in mr-2"></i>Login to Portal
+        </button>
+        <div style="font-size:12px;color:#888;text-align:center">Demo: Use any Farmer ID (e.g. CHK-0001) and PIN 1234</div>
+      </div>
+    </div>
+
+    <!-- Portal Dashboard (hidden until login) -->
+    <div id="portalDash" style="display:none">
+      <div class="portal-header mb-5">
+        <div style="font-size:13px;opacity:.7;margin-bottom:4px">Welcome back,</div>
+        <div style="font-family:'Fraunces',serif;font-size:24px;font-weight:700" id="portalName">Farmer</div>
+        <div style="font-size:13px;opacity:.7" id="portalID2">CHK-0001</div>
+        <button onclick="portalLogout()" style="margin-top:12px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 14px;font-size:12.5px;cursor:pointer;font-family:inherit">
+          <i class="fa fa-sign-out mr-1"></i>Logout
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 mb-4">
+        <div class="card p-4 text-center">
+          <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase">This Month</div>
+          <div style="font-size:22px;font-weight:800;color:#1B5E20" id="portalMonthL">0 L</div>
+        </div>
+        <div class="card p-4 text-center">
+          <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase">Expected Pay</div>
+          <div style="font-size:18px;font-weight:800;color:#E65100" id="portalExpected">KES 0</div>
+        </div>
+        <div class="card p-4 text-center">
+          <div style="font-size:11px;color:#666;font-weight:600;text-transform:uppercase">Daily Avg</div>
+          <div style="font-size:22px;font-weight:800;color:#0288D1" id="portalAvg">0 L</div>
+        </div>
+      </div>
+
+      <div class="card p-5 mb-4">
+        <div style="font-weight:700;font-size:15px;margin-bottom:16px">My Collection History</div>
+        <div class="chart-wrap"><canvas id="portalChart"></canvas></div>
+      </div>
+
+      <div class="card p-5">
+        <div style="font-weight:700;font-size:15px;margin-bottom:12px">Recent Deliveries</div>
+        <table>
+          <thead><tr><th>Date</th><th>Litres</th><th>Centre</th><th>Earnings</th></tr></thead>
+          <tbody id="portalHistory"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PAGE: NOTIFICATIONS ═══ -->
+<section class="page" id="page-notifications">
+  <div class="mb-5">
+    <h2 style="font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#1B5E20">Notifications & Alerts</h2>
+  </div>
+  <div class="space-y-3 max-w-2xl" id="notifList"></div>
+</section>
+
+<!-- ═══ PAGE: SETTINGS ═══ -->
+<section class="page" id="page-settings">
+  <div class="mb-5">
+    <h2 style="font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#1B5E20">System Settings</h2>
+  </div>
+  <div class="max-w-2xl space-y-4">
+    <div class="card p-5">
+      <div style="font-weight:700;font-size:15px;margin-bottom:16px">Cooperative Information</div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label>Cooperative Name</label><input class="form-input" value="Chuka Dairy Cooperative"></div>
+        <div><label>Location</label><input class="form-input" value="Chuka, Tharaka-Nithi"></div>
+        <div><label>Milk Price (KES/Litre)</label><input class="form-input" value="55" id="pricePerLitre"></div>
+        <div><label>Registration Number</label><input class="form-input" value="COO/2019/4421"></div>
+      </div>
+      <button class="btn-primary mt-4" onclick="showToast('Settings saved successfully!','success')">Save Changes</button>
+    </div>
+    <div class="card p-5">
+      <div style="font-weight:700;font-size:15px;margin-bottom:12px">Display Preferences</div>
+      <div class="flex items-center justify-between py-3 border-b border-gray-100">
+        <span style="font-size:13.5px">Dark Mode</span>
+        <button onclick="toggleDark()" class="btn-secondary text-sm py-1.5 px-4">Toggle</button>
+      </div>
+      <div class="flex items-center justify-between py-3">
+        <span style="font-size:13.5px">Reset Demo Data</span>
+        <button onclick="resetData()" class="btn-secondary text-sm py-1.5 px-4" style="color:#C62828;border-color:#FFCDD2">Reset</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ════════════════ MODALS ════════════════ -->
+
+<!-- Add Farmer Modal -->
+<div class="modal-overlay" id="farmerModal" style="display:none" onclick="closeFarmerModal(event)">
+  <div class="modal-box p-6">
+    <div class="flex items-center justify-between mb-5">
+      <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:#1B5E20">Register New Farmer</div>
+      <button onclick="document.getElementById('farmerModal').style.display='none'" class="text-gray-400 hover:text-gray-600"><i class="fa fa-times text-lg"></i></button>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div><label>Full Name *</label><input class="form-input" id="f-name" placeholder="e.g. Joseph Mutua"></div>
+      <div><label>Phone Number *</label><input class="form-input" id="f-phone" placeholder="07XX XXX XXX"></div>
+      <div><label>Village / Location *</label>
+        <select class="form-input" id="f-village">
+          <option>Kathangari</option><option>Kagaari North</option><option>Kagaari South</option>
+          <option>Marima</option><option>Ntugi</option><option>Chuka Town</option>
+          <option>Mukuuni</option><option>Kiangua</option><option>Tharaka</option>
+          <option>Kanyakine</option>
+        </select>
+      </div>
+      <div><label>Number of Cows *</label><input class="form-input" id="f-cows" type="number" placeholder="3" min="1"></div>
+      <div class="col-span-2"><label>National ID</label><input class="form-input" id="f-nid" placeholder="12345678"></div>
+    </div>
+    <button class="btn-primary w-full mt-5 py-3" onclick="addFarmer()">Register Farmer</button>
+  </div>
+</div>
+
+<!-- Farmer Detail Modal -->
+<div class="modal-overlay" id="farmerDetailModal" style="display:none" onclick="closeFarmerDetailModal(event)">
+  <div class="modal-box p-6" id="farmerDetailContent"></div>
+</div>
+
+<!-- Add Rider Modal -->
+<div class="modal-overlay" id="riderModal" style="display:none" onclick="closeRiderModal(event)">
+  <div class="modal-box p-6">
+    <div class="flex items-center justify-between mb-5">
+      <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:#1B5E20">Add New Rider</div>
+      <button onclick="document.getElementById('riderModal').style.display='none'" class="text-gray-400 hover:text-gray-600"><i class="fa fa-times text-lg"></i></button>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div><label>Full Name *</label><input class="form-input" id="r-name" placeholder="e.g. James Mwangi"></div>
+      <div><label>Phone Number *</label><input class="form-input" id="r-phone" placeholder="07XX XXX XXX"></div>
+      <div><label>Assigned Route *</label>
+        <select class="form-input" id="r-route">
+          <option>Kathangari – Chuka</option><option>Kagaari – Chuka</option>
+          <option>Marima – Chuka</option><option>Ntugi – Chuka</option>
+          <option>Kiangua – Chuka</option>
+        </select>
+      </div>
+      <div><label>Motorcycle Plate</label><input class="form-input" id="r-plate" placeholder="KBX 123A"></div>
+    </div>
+    <button class="btn-primary w-full mt-5 py-3" onclick="addRider()">Add Rider</button>
+  </div>
+</div>
+
+<!-- ════════════════ SCRIPTS ════════════════ -->
+<script>
+// ─────────────────────────────────────────────────────────────
+// CONSTANTS
+// ─────────────────────────────────────────────────────────────
+const PRICE = 55;
+const TODAY = new Date().toISOString().split('T')[0];
+const MONTH = TODAY.slice(0,7);
+
+// Villages
+const VILLAGES = ['Kathangari','Kagaari North','Kagaari South','Marima','Ntugi','Chuka Town','Mukuuni','Kiangua','Tharaka','Kanyakine'];
+const CENTRES = ['Chuka Main Centre','Kathangari Centre','Kagaari Centre','Marima Centre','Ntugi Centre'];
+
+// ─────────────────────────────────────────────────────────────
+// DEMO DATA SEED
+// ─────────────────────────────────────────────────────────────
+const SEED_FARMERS = [
+  {id:'CHK-0001',name:'Joseph Mutua Njiru',phone:'0712345678',village:'Kathangari',cows:4,nid:'12345678',regDate:'2023-01-15',status:'Active'},
+  {id:'CHK-0002',name:'Grace Wanjiku Mwangi',phone:'0723456789',village:'Kagaari North',cows:3,nid:'23456789',regDate:'2023-02-10',status:'Active'},
+  {id:'CHK-0003',name:'Mary Njeri Kamau',phone:'0734567890',village:'Marima',cows:6,nid:'34567890',regDate:'2023-01-20',status:'Active'},
+  {id:'CHK-0004',name:'Peter Gitonga Mwenda',phone:'0745678901',village:'Ntugi',cows:5,nid:'45678901',regDate:'2023-03-05',status:'Active'},
+  {id:'CHK-0005',name:'Alice Wambui Kariuki',phone:'0756789012',village:'Chuka Town',cows:2,nid:'56789012',regDate:'2023-03-18',status:'Active'},
+  {id:'CHK-0006',name:'Samuel Mwiti Muriuki',phone:'0767890123',village:'Mukuuni',cows:7,nid:'67890123',regDate:'2023-02-28',status:'Active'},
+  {id:'CHK-0007',name:'Esther Wairimu Ndung\'u',phone:'0778901234',village:'Kiangua',cows:4,nid:'78901234',regDate:'2023-04-12',status:'Active'},
+  {id:'CHK-0008',name:'David Mwangi Gitau',phone:'0789012345',village:'Tharaka',cows:3,nid:'89012345',regDate:'2023-04-22',status:'Active'},
+  {id:'CHK-0009',name:'Lucy Nyambura Waithaka',phone:'0790123456',village:'Kanyakine',cows:5,nid:'90123456',regDate:'2023-05-08',status:'Active'},
+  {id:'CHK-0010',name:'John Kariuki Muthee',phone:'0701234567',village:'Kathangari',cows:6,nid:'01234567',regDate:'2023-05-15',status:'Active'},
+  {id:'CHK-0011',name:'Rose Njoki Kimani',phone:'0712345670',village:'Kagaari South',cows:4,nid:'11223344',regDate:'2023-06-01',status:'Active'},
+  {id:'CHK-0012',name:'James Kirimi Ntiba',phone:'0723456701',village:'Marima',cows:3,nid:'22334455',regDate:'2023-06-14',status:'Active'},
+  {id:'CHK-0013',name:'Catherine Muthoni Gicovi',phone:'0734567012',village:'Ntugi',cows:8,nid:'33445566',regDate:'2023-07-03',status:'Active'},
+  {id:'CHK-0014',name:'Benson Muriithi Gitonga',phone:'0745670123',village:'Mukuuni',cows:5,nid:'44556677',regDate:'2023-07-19',status:'Active'},
+  {id:'CHK-0015',name:'Faith Wangui Mwangi',phone:'0756701234',village:'Kiangua',cows:2,nid:'55667788',regDate:'2023-08-05',status:'Inactive'},
+  {id:'CHK-0016',name:'Emmanuel Gitahi Kamau',phone:'0767012345',village:'Chuka Town',cows:4,nid:'66778899',regDate:'2023-08-22',status:'Active'},
+  {id:'CHK-0017',name:'Joyce Wairimu Mwenda',phone:'0778012345',village:'Kagaari North',cows:3,nid:'77889900',regDate:'2023-09-10',status:'Active'},
+  {id:'CHK-0018',name:'Patrick Murithi Njiru',phone:'0789012346',village:'Tharaka',cows:6,nid:'88990011',regDate:'2023-09-28',status:'Active'},
+  {id:'CHK-0019',name:'Hannah Wambua Kariuki',phone:'0790123457',village:'Kanyakine',cows:4,nid:'99001122',regDate:'2023-10-15',status:'Active'},
+  {id:'CHK-0020',name:'Francis Mutuku Mutua',phone:'0701234568',village:'Kathangari',cows:7,nid:'00112233',regDate:'2023-10-30',status:'Active'},
+  {id:'CHK-0021',name:'Susan Mwikali Nzomo',phone:'0712345679',village:'Marima',cows:3,nid:'11223345',regDate:'2023-11-12',status:'Active'},
+  {id:'CHK-0022',name:'Charles Mwangi Thuo',phone:'0723456702',village:'Kagaari South',cows:5,nid:'22334456',regDate:'2023-11-25',status:'Active'},
+  {id:'CHK-0023',name:'Tabitha Nyaguthii Kamau',phone:'0734567013',village:'Ntugi',cows:4,nid:'33445567',regDate:'2023-12-08',status:'Active'},
+  {id:'CHK-0024',name:'Daniel Mwenda Muriuki',phone:'0745670124',village:'Mukuuni',cows:2,nid:'44556678',regDate:'2024-01-05',status:'Active'},
+  {id:'CHK-0025',name:'Miriam Wanjiru Gitau',phone:'0756701235',village:'Kiangua',cows:6,nid:'55667789',regDate:'2024-01-20',status:'Active'},
+  {id:'CHK-0026',name:'Timothy Kariuki Mwenda',phone:'0767012346',village:'Chuka Town',cows:4,nid:'66778900',regDate:'2024-02-14',status:'Active'},
+  {id:'CHK-0027',name:'Anne Wanjiku Muriithi',phone:'0778012346',village:'Kagaari North',cows:3,nid:'77889901',regDate:'2024-02-28',status:'Active'},
+  {id:'CHK-0028',name:'Geoffrey Mutia Nzomo',phone:'0789012347',village:'Tharaka',cows:5,nid:'88990012',regDate:'2024-03-15',status:'Active'},
+  {id:'CHK-0029',name:'Phyllis Njeri Mwangi',phone:'0790123458',village:'Kanyakine',cows:4,nid:'99001123',regDate:'2024-04-02',status:'Active'},
+  {id:'CHK-0030',name:'Victor Gitonga Kamau',phone:'0701234569',village:'Kathangari',cows:8,nid:'00112234',regDate:'2024-04-18',status:'Active'},
+  {id:'CHK-0031',name:'Stella Waithira Njugu',phone:'0712345671',village:'Marima',cows:3,nid:'11223346',regDate:'2024-05-05',status:'Active'},
+  {id:'CHK-0032',name:'Kevin Muiruri Kamau',phone:'0723456703',village:'Kagaari North',cows:5,nid:'22334457',regDate:'2024-05-20',status:'Active'},
+];
+
+const SEED_RIDERS = [
+  {id:'RDR-001',name:'James Njiru Muriuki',phone:'0712111222',route:'Kathangari – Chuka',plate:'KBX 234A',status:'Active'},
+  {id:'RDR-002',name:'Moses Gitonga Mwenda',phone:'0723222333',route:'Kagaari – Chuka',plate:'KDA 345B',status:'Active'},
+  {id:'RDR-003',name:'Peter Waweru Kamau',phone:'0734333444',route:'Marima – Chuka',plate:'KDB 456C',status:'Active'},
+  {id:'RDR-004',name:'David Mutua Mwangi',phone:'0745444555',route:'Ntugi – Chuka',plate:'KDC 567D',status:'Active'},
+  {id:'RDR-005',name:'Simon Karimi Njiru',phone:'0756555666',route:'Kiangua – Chuka',plate:'KDD 678E',status:'Active'},
+];
+
+// Generate realistic collections for the current month
+function generateCollections() {
+  const cols = [];
+  const start = new Date(); start.setDate(1);
+  const now = new Date();
+  let id = 1;
+  for (let d = new Date(start); d <= now; d.setDate(d.getDate()+1)) {
+    const dateStr = d.toISOString().split('T')[0];
+    // Each day ~20 farmers supply
+    const farmers = [...SEED_FARMERS].sort(()=>Math.random()-.5).slice(0,20);
+    farmers.forEach(f => {
+      const riderIdx = Math.floor(Math.random()*SEED_RIDERS.length);
+      const litres = +(4 + Math.random()*16).toFixed(1);
+      cols.push({
+        id: 'COL-'+String(id).padStart(4,'0'),
+        farmerId: f.id, farmerName: f.name, village: f.village,
+        riderId: SEED_RIDERS[riderIdx].id, riderName: SEED_RIDERS[riderIdx].name,
+        litres, fat: +(3.5+Math.random()*2).toFixed(1),
+        date: dateStr, time: `0${6+Math.floor(Math.random()*3)}:${Math.floor(Math.random()*6)}${Math.floor(Math.random()*9)}`,
+        centre: CENTRES[Math.floor(Math.random()*CENTRES.length)],
+        earnings: +(litres*PRICE).toFixed(2)
+      });
+      id++;
+    });
+  }
+  return cols;
+}
+
+// ─────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────
+function loadState() {
+  let farmers = JSON.parse(localStorage.getItem('mt_farmers')||'null');
+  let riders  = JSON.parse(localStorage.getItem('mt_riders')||'null');
+  let cols    = JSON.parse(localStorage.getItem('mt_cols')||'null');
+  let payments= JSON.parse(localStorage.getItem('mt_payments')||'null');
+  if (!farmers) { farmers = SEED_FARMERS; save('mt_farmers',farmers); }
+  if (!riders)  { riders  = SEED_RIDERS;  save('mt_riders',riders); }
+  if (!cols)    { cols    = generateCollections(); save('mt_cols',cols); }
+  if (!payments){ payments={}; save('mt_payments',payments); }
+  return { farmers, riders, cols, payments };
+}
+function save(key,val){ localStorage.setItem(key,JSON.stringify(val)); }
+let STATE = loadState();
+
+// ─────────────────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.classList.toggle('active', n.textContent.toLowerCase().includes(name) ||
+      (name==='dashboard'&&n.textContent.includes('Dashboard')));
+  });
+  const titles = {dashboard:'Dashboard',farmers:'Farmer Management',collection:'Milk Collection',
+    riders:'Rider Management',payments:'Payments & Earnings',reports:'Reports & Analytics',
+    portal:'Farmer Portal',notifications:'Notifications',settings:'Settings'};
+  document.getElementById('pageTitle').textContent = titles[name]||name;
+
+  // Refresh page-specific content
+  if (name==='dashboard') initDashboard();
+  if (name==='farmers') renderFarmers();
+  if (name==='collection') initCollectionPage();
+  if (name==='riders') renderRiders();
+  if (name==='payments') renderPayments();
+  if (name==='reports') initReports();
+  if (name==='notifications') renderNotifications();
+
+  // Close sidebar on mobile
+  if (window.innerWidth < 768) {
+    document.getElementById('sidebar').classList.remove('mobile-open');
+  }
+}
+
+function toggleSidebar() {
+  if (window.innerWidth < 768) {
+    document.getElementById('sidebar').classList.toggle('mobile-open');
+  } else {
+    document.body.classList.toggle('sidebar-collapsed');
+    document.getElementById('sidebar').classList.toggle('collapsed');
+    document.getElementById('topbar').style.left = document.body.classList.contains('sidebar-collapsed') ? '0' : 'var(--sidebar-w)';
+    document.getElementById('main').style.marginLeft = document.body.classList.contains('sidebar-collapsed') ? '0' : 'var(--sidebar-w)';
+  }
+}
+
+// Dark mode
+function toggleDark() {
+  document.body.classList.toggle('dark-mode');
+  const icon = document.getElementById('darkIcon');
+  icon.className = document.body.classList.contains('dark-mode') ? 'fa fa-sun' : 'fa fa-moon';
+}
+
+// ─────────────────────────────────────────────────────────────
+// DASHBOARD
+// ─────────────────────────────────────────────────────────────
+let dashCharts = {};
+function initDashboard() {
+  const { farmers, cols, riders } = STATE;
+  const todayCols = cols.filter(c=>c.date===TODAY);
+  const monthCols = cols.filter(c=>c.date.startsWith(MONTH));
+  const todayL = todayCols.reduce((a,c)=>a+c.litres,0);
+  const monthL = monthCols.reduce((a,c)=>a+c.litres,0);
+  const activeFarmers = farmers.filter(f=>f.status==='Active').length;
+  const monthDue = +(monthL*PRICE).toFixed(0);
+
+  document.getElementById('kpi-today').textContent = todayL.toFixed(1)+' L';
+  document.getElementById('kpi-monthly').textContent = monthL.toFixed(0)+' L';
+  document.getElementById('kpi-farmers').textContent = activeFarmers;
+  document.getElementById('kpi-payments').textContent = 'KES '+monthDue.toLocaleString();
+
+  // Top rider
+  const riderTotals = {};
+  monthCols.forEach(c=>{
+    riderTotals[c.riderName] = (riderTotals[c.riderName]||0)+c.litres;
+  });
+  const topRider = Object.entries(riderTotals).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('kpi-rider').textContent = topRider ? topRider[0].split(' ')[0] : '—';
+
+  // Recent collections table
+  const recent = [...cols].reverse().slice(0,10);
+  document.getElementById('recentCollectionsTable').innerHTML = recent.map(c=>`
+    <tr>
+      <td><div style="font-weight:600">${c.farmerName.split(' ').slice(0,2).join(' ')}</div><div style="font-size:11px;color:#888">${c.farmerId}</div></td>
+      <td>${c.village}</td>
+      <td>${c.riderName.split(' ')[0]}</td>
+      <td style="font-weight:700;color:#1B5E20">${c.litres} L</td>
+      <td style="font-size:12px">${c.date}</td>
+      <td style="font-weight:600;color:#2E7D32">KES ${c.earnings.toFixed(0)}</td>
+      <td><span class="badge badge-green">Recorded</span></td>
+    </tr>
+  `).join('');
+
+  // Top farmers leaderboard
+  const farmerTotals = {};
+  monthCols.forEach(c => {
+    farmerTotals[c.farmerId] = (farmerTotals[c.farmerId]||{name:c.farmerName,litres:0});
+    farmerTotals[c.farmerId].litres += c.litres;
+  });
+  const topFarmers = Object.values(farmerTotals).sort((a,b)=>b.litres-a.litres).slice(0,5);
+  const maxL = topFarmers[0]?.litres||1;
+  document.getElementById('topFarmersList').innerHTML = topFarmers.map((f,i)=>`
+    <div>
+      <div class="flex justify-between mb-1">
+        <span style="font-size:13px;font-weight:600">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]} ${f.name.split(' ').slice(0,2).join(' ')}</span>
+        <span style="font-size:13px;color:#1B5E20;font-weight:700">${f.litres.toFixed(0)}L</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(f.litres/maxL*100).toFixed(0)}%"></div></div>
+    </div>
+  `).join('');
+
+  buildDashCharts(cols);
+}
+
+function buildDashCharts(cols) {
+  // Daily 30-day trend
+  const days = [];
+  const dayData = [];
+  for (let i=29; i>=0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const ds = d.toISOString().split('T')[0];
+    days.push(ds.slice(5));
+    dayData.push(cols.filter(c=>c.date===ds).reduce((a,c)=>a+c.litres,0));
+  }
+  buildChart('chartDaily', 'line', days, dayData, 'Litres', '#2E7D32', true);
+
+  // Village pie
+  const vData = {};
+  VILLAGES.forEach(v=>vData[v]=0);
+  cols.filter(c=>c.date.startsWith(MONTH)).forEach(c=>{ vData[c.village]=(vData[c.village]||0)+c.litres; });
+  const vEntries = Object.entries(vData).filter(([,v])=>v>0);
+  buildPie('chartVillage', vEntries.map(e=>e[0]), vEntries.map(e=>e[1]));
+
+  // Revenue
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const revData = months.map((_,mi)=>{
+    const mStr = `${new Date().getFullYear()}-${String(mi+1).padStart(2,'0')}`;
+    return +(cols.filter(c=>c.date.startsWith(mStr)).reduce((a,c)=>a+c.litres,0)*PRICE/1000).toFixed(1);
+  });
+  buildChart('chartRevenue','bar',months.slice(0,new Date().getMonth()+1),revData.slice(0,new Date().getMonth()+1),'KES (K)','#4FC3F7',false);
+
+  // Rider performance
+  const riderData = {};
+  STATE.riders.forEach(r=>riderData[r.name.split(' ')[0]]=0);
+  cols.filter(c=>c.date.startsWith(MONTH)).forEach(c=>{
+    const k = c.riderName.split(' ')[0];
+    riderData[k]=(riderData[k]||0)+c.litres;
+  });
+  buildChart('chartRider','bar',Object.keys(riderData),Object.values(riderData),'Litres','#FBC02D',false);
+}
+
+function buildChart(id, type, labels, data, label, color, fill) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (dashCharts[id]) dashCharts[id].destroy();
+  dashCharts[id] = new Chart(ctx, {
+    type,
+    data: {
+      labels,
+      datasets:[{
+        label, data,
+        borderColor: color,
+        backgroundColor: type==='line' ? color+'22' : color+'cc',
+        fill: fill,
+        tension: .4,
+        borderWidth: 2.5,
+        pointRadius: 3,
+        pointHoverRadius: 5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: type==='line'||type==='bar' ? {
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        y: { grid: { color: '#f0f0f0' }, ticks: { font: { size: 10 } } }
+      } : {}
+    }
+  });
+}
+
+function buildPie(id, labels, data) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (dashCharts[id]) dashCharts[id].destroy();
+  const colors = ['#2E7D32','#4FC3F7','#FBC02D','#EF5350','#7E57C2','#26A69A','#FF8F00','#42A5F5','#EC407A','#78909C'];
+  dashCharts[id] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { font: { size: 10 }, padding: 8 } } },
+      cutout: '60%'
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// FARMERS
+// ─────────────────────────────────────────────────────────────
+function renderFarmers() {
+  const search = (document.getElementById('farmerSearch')?.value||'').toLowerCase();
+  const vf = document.getElementById('villageFilter')?.value||'';
+
+  // Populate village filter
+  const vsel = document.getElementById('villageFilter');
+  if (vsel && vsel.options.length <= 1) {
+    VILLAGES.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; vsel.appendChild(o); });
+  }
+
+  const { farmers, cols } = STATE;
+  const monthCols = cols.filter(c=>c.date.startsWith(MONTH));
+
+  const filtered = farmers.filter(f=>
+    (!search || f.name.toLowerCase().includes(search) || f.id.toLowerCase().includes(search)) &&
+    (!vf || f.village===vf)
+  );
+
+  document.getElementById('farmersGrid').innerHTML = filtered.map(f=>{
+    const fCols = monthCols.filter(c=>c.farmerId===f.id);
+    const litres = fCols.reduce((a,c)=>a+c.litres,0);
+    const earnings = +(litres*PRICE).toFixed(0);
+    return `
+    <div class="card p-5 cursor-pointer" onclick="openFarmerDetail('${f.id}')">
+      <div class="flex items-center gap-3 mb-3">
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#E8F5E9,#C8E6C9);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🧑‍🌾</div>
+        <div>
+          <div style="font-weight:700;font-size:14px">${f.name}</div>
+          <div style="font-size:12px;color:#888">${f.id} · ${f.village}</div>
+        </div>
+        <span class="badge ${f.status==='Active'?'badge-green':'badge-gray'} ml-auto">${f.status}</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 bg-gray-50 rounded-xl p-3">
+        <div class="text-center">
+          <div style="font-size:11px;color:#888">Cows</div>
+          <div style="font-weight:700;color:#1B5E20">${f.cows}</div>
+        </div>
+        <div class="text-center border-x border-gray-200">
+          <div style="font-size:11px;color:#888">This Month</div>
+          <div style="font-weight:700;color:#0288D1">${litres.toFixed(0)}L</div>
+        </div>
+        <div class="text-center">
+          <div style="font-size:11px;color:#888">Earnings</div>
+          <div style="font-weight:700;color:#E65100">KES ${earnings.toLocaleString()}</div>
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:#888;margin-top:10px"><i class="fa fa-phone mr-1"></i>${f.phone} · Since ${f.regDate}</div>
+    </div>`;
+  }).join('') || '<div class="col-span-3 text-center text-gray-400 py-12">No farmers found.</div>';
+}
+
+function openFarmerModal() { document.getElementById('farmerModal').style.display='flex'; }
+function closeFarmerModal(e) { if(e.target.id==='farmerModal') e.target.style.display='none'; }
+
+function addFarmer() {
+  const name = document.getElementById('f-name').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const village = document.getElementById('f-village').value;
+  const cows = parseInt(document.getElementById('f-cows').value)||1;
+  const nid = document.getElementById('f-nid').value.trim();
+  if (!name||!phone) return showToast('Please fill required fields','error');
+
+  const newId = 'CHK-'+String(STATE.farmers.length+1).padStart(4,'0');
+  STATE.farmers.push({id:newId,name,phone,village,cows,nid,regDate:TODAY,status:'Active'});
+  save('mt_farmers',STATE.farmers);
+  document.getElementById('farmerModal').style.display='none';
+  renderFarmers();
+  showToast(`Farmer ${name} registered as ${newId}!`,'success');
+  ['f-name','f-phone','f-nid','f-cows'].forEach(id=>document.getElementById(id).value='');
+}
+
+function openFarmerDetail(fid) {
+  const f = STATE.farmers.find(x=>x.id===fid);
+  if (!f) return;
+  const fCols = STATE.cols.filter(c=>c.farmerId===fid);
+  const monthCols = fCols.filter(c=>c.date.startsWith(MONTH));
+  const totalL = fCols.reduce((a,c)=>a+c.litres,0);
+  const monthL = monthCols.reduce((a,c)=>a+c.litres,0);
+  const monthEarn = +(monthL*PRICE).toFixed(0);
+
+  document.getElementById('farmerDetailContent').innerHTML = `
+    <div class="flex items-start justify-between mb-5">
+      <div class="flex items-center gap-3">
+        <div style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#E8F5E9,#C8E6C9);display:flex;align-items:center;justify-content:center;font-size:28px">🧑‍🌾</div>
+        <div>
+          <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:#1B5E20">${f.name}</div>
+          <div style="font-size:13px;color:#888">${f.id} · ${f.village} · ${f.cows} cows</div>
+          <span class="badge ${f.status==='Active'?'badge-green':'badge-gray'} mt-1">${f.status}</span>
+        </div>
+      </div>
+      <button onclick="document.getElementById('farmerDetailModal').style.display='none'" class="text-gray-400 hover:text-gray-600"><i class="fa fa-times text-lg"></i></button>
+    </div>
+    <div class="grid grid-cols-3 gap-3 mb-5">
+      <div class="bg-green-50 rounded-xl p-3 text-center border border-green-200">
+        <div style="font-size:11px;color:#888;font-weight:600">Total Ever</div>
+        <div style="font-size:20px;font-weight:800;color:#1B5E20">${totalL.toFixed(0)}L</div>
+      </div>
+      <div class="bg-blue-50 rounded-xl p-3 text-center border border-blue-200">
+        <div style="font-size:11px;color:#888;font-weight:600">This Month</div>
+        <div style="font-size:20px;font-weight:800;color:#0288D1">${monthL.toFixed(0)}L</div>
+      </div>
+      <div class="bg-orange-50 rounded-xl p-3 text-center border border-orange-200">
+        <div style="font-size:11px;color:#888;font-weight:600">Expected Pay</div>
+        <div style="font-size:17px;font-weight:800;color:#E65100">KES ${monthEarn.toLocaleString()}</div>
+      </div>
+    </div>
+    <div style="font-weight:700;font-size:14px;margin-bottom:10px">Contact Info</div>
+    <div class="grid grid-cols-2 gap-3 mb-5 text-sm">
+      <div><i class="fa fa-phone mr-2 text-green-700"></i>${f.phone}</div>
+      <div><i class="fa fa-id-card mr-2 text-green-700"></i>NID: ${f.nid||'—'}</div>
+      <div><i class="fa fa-map-marker mr-2 text-green-700"></i>${f.village}</div>
+      <div><i class="fa fa-calendar mr-2 text-green-700"></i>Since ${f.regDate}</div>
+    </div>
+    <div style="font-weight:700;font-size:14px;margin-bottom:10px">Recent Deliveries</div>
+    <div class="overflow-x-auto rounded-xl">
+    <table><thead><tr><th>Date</th><th>Litres</th><th>Rider</th><th>Earnings</th></tr></thead>
+    <tbody>${[...fCols].reverse().slice(0,8).map(c=>`
+      <tr><td>${c.date}</td><td style="font-weight:700;color:#1B5E20">${c.litres}L</td>
+      <td>${c.riderName.split(' ')[0]}</td><td>KES ${c.earnings.toFixed(0)}</td></tr>
+    `).join('')}</tbody></table></div>
+  `;
+  document.getElementById('farmerDetailModal').style.display='flex';
+}
+function closeFarmerDetailModal(e) { if(e.target.id==='farmerDetailModal') e.target.style.display='none'; }
+
+// ─────────────────────────────────────────────────────────────
+// COLLECTION
+// ─────────────────────────────────────────────────────────────
+function initCollectionPage() {
+  // Populate farmer dropdown
+  const fsel = document.getElementById('col-farmer');
+  fsel.innerHTML = '<option value="">Select Farmer…</option>' +
+    STATE.farmers.filter(f=>f.status==='Active').map(f=>`<option value="${f.id}">${f.id} – ${f.name}</option>`).join('');
+
+  // Populate rider dropdown
+  const rsel = document.getElementById('col-rider');
+  rsel.innerHTML = '<option value="">Select Rider…</option>' +
+    STATE.riders.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+
+  // Set default date/time
+  document.getElementById('col-date').value = TODAY;
+  document.getElementById('col-time').value = new Date().toTimeString().slice(0,5);
+
+  updateCollectionSummary();
+  renderCollections();
+}
+
+function calcEarning() {
+  const l = parseFloat(document.getElementById('col-litres').value)||0;
+  document.getElementById('earningPreview').textContent = `KES ${(l*PRICE).toFixed(2)}`;
+}
+
+function recordCollection() {
+  const farmerId = document.getElementById('col-farmer').value;
+  const riderId = document.getElementById('col-rider').value;
+  const litres = parseFloat(document.getElementById('col-litres').value);
+  const date = document.getElementById('col-date').value;
+  const time = document.getElementById('col-time').value;
+  const fat = parseFloat(document.getElementById('col-fat').value)||null;
+  const centre = document.getElementById('col-centre').value;
+
+  if (!farmerId) return showToast('Please select a farmer','error');
+  if (!riderId) return showToast('Please select a rider','error');
+  if (!litres||litres<=0) return showToast('Please enter valid litres','error');
+  if (!date) return showToast('Please enter date','error');
+
+  // Duplicate check
+  const dup = STATE.cols.find(c=>c.farmerId===farmerId&&c.date===date);
+  if (dup) return showToast(`Duplicate! ${farmerId} already recorded on ${date}`,'warning');
+
+  const farmer = STATE.farmers.find(f=>f.id===farmerId);
+  const rider  = STATE.riders.find(r=>r.id===riderId);
+  const newCol = {
+    id:'COL-'+String(STATE.cols.length+1).padStart(4,'0'),
+    farmerId, farmerName:farmer.name, village:farmer.village,
+    riderId, riderName:rider.name,
+    litres, fat, date, time, centre,
+    earnings:+(litres*PRICE).toFixed(2)
+  };
+  STATE.cols.push(newCol);
+  save('mt_cols',STATE.cols);
+  document.getElementById('col-litres').value='';
+  document.getElementById('col-fat').value='';
+  document.getElementById('col-farmer').value='';
+  document.getElementById('earningPreview').textContent='KES 0.00';
+  updateCollectionSummary();
+  renderCollections();
+  showToast(`Recorded ${litres}L for ${farmer.name.split(' ')[0]} → KES ${(litres*PRICE).toFixed(0)}`,'success');
+}
+
+function updateCollectionSummary() {
+  const todayL = STATE.cols.filter(c=>c.date===TODAY).reduce((a,c)=>a+c.litres,0);
+  const monthL = STATE.cols.filter(c=>c.date.startsWith(MONTH)).reduce((a,c)=>a+c.litres,0);
+  document.getElementById('col-today-total').textContent = todayL.toFixed(1)+' L';
+  document.getElementById('col-month-total').textContent = monthL.toFixed(0)+' L';
+  document.getElementById('col-count').textContent = STATE.cols.length;
+}
+
+function renderCollections() {
+  const filterDate = document.getElementById('colFilterDate')?.value||'';
+  const display = [...STATE.cols].filter(c=>!filterDate||c.date===filterDate).reverse().slice(0,50);
+  document.getElementById('collectionTable').innerHTML = display.map(c=>`
+    <tr>
+      <td><div style="font-weight:600;font-size:13px">${c.farmerName.split(' ').slice(0,2).join(' ')}</div><div style="font-size:11px;color:#888">${c.farmerId}</div></td>
+      <td style="font-size:13px">${c.riderName.split(' ')[0]}</td>
+      <td style="font-weight:700;color:#1B5E20">${c.litres}L</td>
+      <td style="font-size:12px">${c.date} ${c.time||''}</td>
+      <td style="font-size:12px">${c.centre.replace(' Centre','')}</td>
+      <td style="font-weight:600;color:#2E7D32">KES ${c.earnings.toFixed(0)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" class="text-center text-gray-400 py-8">No collections found</td></tr>';
+}
+
+// ─────────────────────────────────────────────────────────────
+// RIDERS
+// ─────────────────────────────────────────────────────────────
+function renderRiders() {
+  const monthCols = STATE.cols.filter(c=>c.date.startsWith(MONTH));
+
+  // Build rider stats
+  const riderStats = {};
+  STATE.riders.forEach(r => {
+    const rCols = monthCols.filter(c=>c.riderId===r.id);
+    riderStats[r.id] = {
+      litres: rCols.reduce((a,c)=>a+c.litres,0),
+      trips: rCols.length,
+      farmers: [...new Set(rCols.map(c=>c.farmerId))].length
+    };
+  });
+
+  document.getElementById('ridersGrid').innerHTML = STATE.riders.map((r,i)=>{
+    const s = riderStats[r.id]||{litres:0,trips:0,farmers:0};
+    const badges = ['#2E7D32','#0288D1','#E65100','#7B1FA2','#00695C'];
+    return `
+    <div class="card p-5">
+      <div class="flex items-center gap-3 mb-4">
+        <div style="width:48px;height:48px;border-radius:14px;background:${badges[i]}22;display:flex;align-items:center;justify-content:center;font-size:22px">🏍️</div>
+        <div>
+          <div style="font-weight:700;font-size:14px">${r.name}</div>
+          <div style="font-size:12px;color:#888">${r.id} · ${r.plate}</div>
+        </div>
+        <span class="badge badge-green ml-auto">Active</span>
+      </div>
+      <div style="font-size:12px;color:#666;margin-bottom:12px"><i class="fa fa-route mr-2" style="color:${badges[i]}"></i>${r.route}</div>
+      <div class="grid grid-cols-3 gap-2 bg-gray-50 rounded-xl p-3">
+        <div class="text-center">
+          <div style="font-size:11px;color:#888">Litres</div>
+          <div style="font-weight:700;color:#1B5E20">${s.litres.toFixed(0)}L</div>
+        </div>
+        <div class="text-center border-x border-gray-200">
+          <div style="font-size:11px;color:#888">Trips</div>
+          <div style="font-weight:700;color:#0288D1">${s.trips}</div>
+        </div>
+        <div class="text-center">
+          <div style="font-size:11px;color:#888">Farmers</div>
+          <div style="font-weight:700;color:#E65100">${s.farmers}</div>
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:#888;margin-top:10px"><i class="fa fa-phone mr-1"></i>${r.phone}</div>
+    </div>`;
+  }).join('');
+
+  // Leaderboard
+  const sorted = STATE.riders.map(r=>{
+    const s = riderStats[r.id]||{litres:0,trips:0,farmers:0};
+    return {...r,...s};
+  }).sort((a,b)=>b.litres-a.litres);
+  const maxL = sorted[0]?.litres||1;
+
+  document.getElementById('riderLeaderboard').innerHTML = sorted.map((r,i)=>`
+    <tr>
+      <td style="font-weight:700;font-size:16px">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</td>
+      <td><div style="font-weight:600">${r.name}</div><div style="font-size:11px;color:#888">${r.id}</div></td>
+      <td style="font-size:12.5px">${r.route}</td>
+      <td style="font-weight:700;color:#E65100">${r.farmers}</td>
+      <td style="font-weight:700;color:#1B5E20">${r.litres.toFixed(0)}L</td>
+      <td>${r.trips}</td>
+      <td style="width:140px">
+        <div class="progress-bar"><div class="progress-fill" style="width:${(r.litres/maxL*100).toFixed(0)}%"></div></div>
+        <div style="font-size:11px;color:#888;margin-top:2px">${(r.litres/maxL*100).toFixed(0)}% efficiency</div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openRiderModal() { document.getElementById('riderModal').style.display='flex'; }
+function closeRiderModal(e) { if(e.target.id==='riderModal') e.target.style.display='none'; }
+function addRider() {
+  const name = document.getElementById('r-name').value.trim();
+  const phone = document.getElementById('r-phone').value.trim();
+  const route = document.getElementById('r-route').value;
+  const plate = document.getElementById('r-plate').value.trim();
+  if (!name||!phone) return showToast('Please fill required fields','error');
+  const newId = 'RDR-'+String(STATE.riders.length+1).padStart(3,'0');
+  STATE.riders.push({id:newId,name,phone,route,plate,status:'Active'});
+  save('mt_riders',STATE.riders);
+  document.getElementById('riderModal').style.display='none';
+  renderRiders();
+  showToast(`Rider ${name} added as ${newId}`,'success');
+  ['r-name','r-phone','r-plate'].forEach(id=>document.getElementById(id).value='');
+}
+
+// ─────────────────────────────────────────────────────────────
+// PAYMENTS
+// ─────────────────────────────────────────────────────────────
+function renderPayments() {
+  const monthCols = STATE.cols.filter(c=>c.date.startsWith(MONTH));
+  const farmerPay = {};
+  STATE.farmers.filter(f=>f.status==='Active').forEach(f=>{
+    const fCols = monthCols.filter(c=>c.farmerId===f.id);
+    const litres = fCols.reduce((a,c)=>a+c.litres,0);
+    farmerPay[f.id] = { farmer:f, litres, earnings:+(litres*PRICE).toFixed(0) };
+  });
+
+  const paid = STATE.payments;
+  let totalDue=0, totalPaid=0, pending=0, paidCount=0;
+  Object.values(farmerPay).forEach(p=>{ totalDue+=p.earnings; if(paid[p.farmer.id]){totalPaid+=p.earnings;paidCount++;}else{pending+=p.earnings;} });
+
+  document.getElementById('pay-due').textContent = 'KES '+totalDue.toLocaleString();
+  document.getElementById('pay-paid').textContent = 'KES '+totalPaid.toLocaleString();
+  document.getElementById('pay-pending').textContent = 'KES '+pending.toLocaleString();
+  document.getElementById('pay-count').textContent = paidCount+'/'+Object.keys(farmerPay).length;
+
+  const sorted = Object.values(farmerPay).sort((a,b)=>b.earnings-a.earnings);
+  document.getElementById('paymentsTable').innerHTML = sorted.map(p=>{
+    const isPaid = !!paid[p.farmer.id];
+    return `
+    <tr>
+      <td style="font-size:12.5px;font-family:monospace">${p.farmer.id}</td>
+      <td style="font-weight:600">${p.farmer.name.split(' ').slice(0,2).join(' ')}</td>
+      <td style="font-size:12.5px">${p.farmer.village}</td>
+      <td style="font-weight:700;color:#0288D1">${p.litres.toFixed(1)} L</td>
+      <td style="font-weight:800;color:#1B5E20">KES ${p.earnings.toLocaleString()}</td>
+      <td style="font-size:12px">${p.farmer.phone}</td>
+      <td><span class="badge ${isPaid?'badge-green':'badge-gold'}">${isPaid?'Paid':'Pending'}</span></td>
+      <td>
+        ${isPaid?`<button class="btn-secondary text-xs py-1 px-3" onclick="unpay('${p.farmer.id}')">Undo</button>`
+        :`<button class="btn-primary text-xs py-1 px-3" onclick="payFarmer('${p.farmer.id}','${p.farmer.name}',${p.earnings})">
+          <i class="fa fa-mobile mr-1"></i>M-Pesa
+        </button>`}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function payFarmer(fid, name, amount) {
+  STATE.payments[fid] = { date: TODAY, amount, method:'M-Pesa' };
+  save('mt_payments', STATE.payments);
+  renderPayments();
+  showToast(`M-Pesa: KES ${amount.toLocaleString()} sent to ${name.split(' ')[0]}! ✅`,'success');
+}
+
+function unpay(fid) {
+  delete STATE.payments[fid];
+  save('mt_payments', STATE.payments);
+  renderPayments();
+}
+
+function runPayroll() {
+  const monthCols = STATE.cols.filter(c=>c.date.startsWith(MONTH));
+  let count = 0;
+  STATE.farmers.filter(f=>f.status==='Active').forEach(f=>{
+    if (!STATE.payments[f.id]) {
+      const litres = monthCols.filter(c=>c.farmerId===f.id).reduce((a,c)=>a+c.litres,0);
+      if (litres > 0) {
+        STATE.payments[f.id] = { date: TODAY, amount: +(litres*PRICE).toFixed(0), method:'M-Pesa' };
+        count++;
+      }
+    }
+  });
+  save('mt_payments', STATE.payments);
+  renderPayments();
+  showToast(`Payroll complete! ${count} farmers paid via M-Pesa`,'success');
+}
+
+// ─────────────────────────────────────────────────────────────
+// REPORTS
+// ─────────────────────────────────────────────────────────────
+let reportCharts = {};
+function initReports() {
+  const now = new Date();
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const monthlyL = months.map((_,mi)=>{
+    const ms = `${now.getFullYear()}-${String(mi+1).padStart(2,'0')}`;
+    return STATE.cols.filter(c=>c.date.startsWith(ms)).reduce((a,c)=>a+c.litres,0);
+  }).slice(0,now.getMonth()+1);
+  const mLabels = months.slice(0,now.getMonth()+1);
+
+  buildRChart('chartMonthly','bar',mLabels,monthlyL,'Litres','#2E7D32',false);
+
+  const revData = monthlyL.map(l=>+(l*PRICE/1000).toFixed(1));
+  const payData = revData.map(v=>+(v*.95).toFixed(1));
+  buildRChartDouble('chartRevPay',mLabels,revData,payData);
+
+  // Farmer growth
+  const growth = months.slice(0,now.getMonth()+1).map((_,mi)=>{
+    return STATE.farmers.filter(f=>new Date(f.regDate).getMonth()<=mi).length;
+  });
+  buildRChart('chartGrowth','line',mLabels,growth,'Farmers','#4FC3F7',true);
+
+  // Forecast (next 30 days simulated)
+  const fDays=[], fData=[];
+  const avgDay = (monthlyL[monthlyL.length-1]||500)/30;
+  for(let i=1;i<=30;i++){
+    const d=new Date(); d.setDate(d.getDate()+i);
+    fDays.push(d.toISOString().split('T')[0].slice(5));
+    fData.push(+(avgDay*(0.9+Math.random()*.3)).toFixed(0));
+  }
+  buildRChart('chartForecast','line',fDays,fData,'Forecast L','#FBC02D',true);
+}
+
+function buildRChart(id,type,labels,data,label,color,fill) {
+  const ctx = document.getElementById(id); if (!ctx) return;
+  if (reportCharts[id]) reportCharts[id].destroy();
+  reportCharts[id] = new Chart(ctx,{
+    type, data:{ labels, datasets:[{ label, data, borderColor:color,
+      backgroundColor:fill?color+'22':color+'cc', fill, tension:.4, borderWidth:2.5, pointRadius:3 }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false }},
+      scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{grid:{color:'#f0f0f0'},ticks:{font:{size:10}}}}}
+  });
+}
+
+function buildRChartDouble(id,labels,d1,d2) {
+  const ctx = document.getElementById(id); if (!ctx) return;
+  if (reportCharts[id]) reportCharts[id].destroy();
+  reportCharts[id] = new Chart(ctx,{
+    type:'bar',
+    data:{ labels, datasets:[
+      {label:'Revenue (KES K)',data:d1,backgroundColor:'#2E7D3299',borderRadius:4},
+      {label:'Payouts (KES K)',data:d2,backgroundColor:'#4FC3F799',borderRadius:4}
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top', labels:{ font:{ size:11 }}}},
+      scales:{ x:{grid:{display:false}}, y:{grid:{color:'#f0f0f0'}}}}
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// FARMER PORTAL
+// ─────────────────────────────────────────────────────────────
+let portalChart = null;
+function portalLogin() {
+  const fid = document.getElementById('portalID').value.trim().toUpperCase();
+  const pin = document.getElementById('portalPIN').value;
+  const farmer = STATE.farmers.find(f=>f.id===fid);
+  if (!farmer) return showToast('Farmer ID not found','error');
+  if (pin !== '1234') return showToast('Invalid PIN. Use 1234 for demo','error');
+
+  document.getElementById('portalLogin').style.display='none';
+  document.getElementById('portalDash').style.display='block';
+
+  const fCols = STATE.cols.filter(c=>c.farmerId===fid);
+  const monthCols = fCols.filter(c=>c.date.startsWith(MONTH));
+  const monthL = monthCols.reduce((a,c)=>a+c.litres,0);
+  const days = [...new Set(monthCols.map(c=>c.date))].length;
+  const avg = days ? (monthL/days).toFixed(1) : 0;
+
+  document.getElementById('portalName').textContent = farmer.name;
+  document.getElementById('portalID2').textContent = farmer.id+' · '+farmer.village;
+  document.getElementById('portalMonthL').textContent = monthL.toFixed(1)+' L';
+  document.getElementById('portalExpected').textContent = 'KES '+(+(monthL*PRICE).toFixed(0)).toLocaleString();
+  document.getElementById('portalAvg').textContent = avg+' L';
+
+  document.getElementById('portalHistory').innerHTML = [...monthCols].reverse().slice(0,10).map(c=>`
+    <tr><td>${c.date}</td><td style="font-weight:700;color:#1B5E20">${c.litres}L</td>
+    <td style="font-size:12px">${c.centre.replace(' Centre','')}</td><td>KES ${c.earnings.toFixed(0)}</td></tr>
+  `).join('') || '<tr><td colspan="4" class="text-center text-gray-400 py-6">No collections this month</td></tr>';
+
+  // Chart
+  const cDays = [], cData = [];
+  for(let i=29;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=d.toISOString().split('T')[0];
+    cDays.push(ds.slice(5));
+    cData.push(fCols.filter(c=>c.date===ds).reduce((a,c)=>a+c.litres,0));
+  }
+  const ctx = document.getElementById('portalChart');
+  if (portalChart) portalChart.destroy();
+  portalChart = new Chart(ctx,{
+    type:'line',
+    data:{ labels:cDays, datasets:[{ label:'Litres', data:cData, borderColor:'#2E7D32',
+      backgroundColor:'#2E7D3222', fill:true, tension:.4, pointRadius:3 }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}},
+      scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{ticks:{font:{size:10}}}}}
+  });
+}
+
+function portalLogout() {
+  document.getElementById('portalLogin').style.display='block';
+  document.getElementById('portalDash').style.display='none';
+  document.getElementById('portalID').value='';
+  document.getElementById('portalPIN').value='';
+}
+
+// ─────────────────────────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────────────────────────
+const NOTIFICATIONS = [
+  { type:'warning', icon:'fa-triangle-exclamation', color:'#E65100', bg:'#FFF3E0', title:'Low Supply Alert', msg:'Kagaari North route collected only 45L today — 60% below average. Rider Moses should be contacted.', time:'10 min ago' },
+  { type:'info', icon:'fa-money-bill-wave', color:'#1565C0', bg:'#E3F2FD', title:'Payroll Reminder', msg:'October payroll is due. 32 farmers are awaiting payment totaling KES 847,600.', time:'2 hours ago' },
+  { type:'success', icon:'fa-user-plus', color:'#1B5E20', bg:'#E8F5E9', title:'New Farmer Registered', msg:'Victor Gitonga Kamau (CHK-0030) has been successfully registered in Kathangari.', time:'Yesterday' },
+  { type:'error', icon:'fa-shield-halved', color:'#C62828', bg:'#FFEBEE', title:'Fraud Alert', msg:'Unusual milk supply detected for CHK-0019 (Hannah Wambua). Supply jumped 340% without explanation.', time:'2 days ago' },
+  { type:'info', icon:'fa-bullhorn', color:'#7B1FA2', bg:'#F3E5F5', title:'Cooperative Announcement', msg:'Annual General Meeting scheduled for November 25, 2024. All members are required to attend.', time:'3 days ago' },
+  { type:'warning', icon:'fa-motorcycle', color:'#E65100', bg:'#FFF3E0', title:'Collection Delay', msg:'Rider David Mwangi (RDR-004) reported 90-minute delay on Ntugi route due to road conditions.', time:'4 days ago' },
+];
+
+function renderNotifications() {
+  document.getElementById('notifList').innerHTML = NOTIFICATIONS.map(n=>`
+    <div class="card p-4 flex gap-4" style="border-left:4px solid ${n.color}">
+      <div style="width:40px;height:40px;border-radius:12px;background:${n.bg};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <i class="fa ${n.icon}" style="color:${n.color}"></i>
+      </div>
+      <div class="flex-1">
+        <div class="flex items-start justify-between gap-2">
+          <div style="font-weight:700;font-size:14px">${n.title}</div>
+          <div style="font-size:11px;color:#888;flex-shrink:0">${n.time}</div>
+        </div>
+        <div style="font-size:13px;color:#555;margin-top:3px">${n.msg}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────────────────────
+function showToast(msg, type='success') {
+  const colors = { success:'#2E7D32', error:'#C62828', warning:'#E65100', info:'#1565C0' };
+  const icons  = { success:'fa-check-circle', error:'fa-times-circle', warning:'fa-triangle-exclamation', info:'fa-info-circle' };
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.borderLeftColor = colors[type]||colors.success;
+  el.innerHTML = `<i class="fa ${icons[type]}" style="color:${colors[type]};font-size:16px"></i><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>{ el.style.animation='slideOut .3s ease forwards'; setTimeout(()=>el.remove(),300); }, 3500);
+}
+
+// ─────────────────────────────────────────────────────────────
+// MISC
+// ─────────────────────────────────────────────────────────────
+function exportReport() { showToast('Report exported as PDF (demo)','info'); }
+function resetData() {
+  if(confirm('Reset all demo data? This cannot be undone.')) {
+    localStorage.clear(); location.reload();
+  }
+}
+function globalSearch(q) {
+  if (!q) return;
+  const f = STATE.farmers.find(x=>x.name.toLowerCase().includes(q.toLowerCase())||x.id.toLowerCase().includes(q.toLowerCase()));
+  if (f) { showPage('farmers'); setTimeout(()=>{ document.getElementById('farmerSearch').value=q; renderFarmers(); },100); }
+}
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('sidebarTime').textContent = now.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('pageDate').textContent = now.toLocaleDateString('en-KE',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+setInterval(updateClock,1000); updateClock();
+
+// ─────────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', ()=>{
+  initDashboard();
+  // Show a welcome toast
+  setTimeout(()=>showToast('MaziwaTrack loaded · Chuka Dairy Cooperative','info'), 800);
+  setTimeout(()=>showToast('32 active farmers · KES 55/litre','success'), 2200);
+});
+</script>
+</body>
+</html>
